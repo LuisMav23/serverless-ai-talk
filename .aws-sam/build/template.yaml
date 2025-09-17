@@ -1,0 +1,86 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Serverless AI Chat with SAM + Bedrock
+Parameters:
+  ModelId:
+    Type: String
+    Default: anthropic.claude-3-haiku-20240307-v1:0
+    Description: Bedrock model ID to use (enable it in your account)
+Resources:
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+        - '*'
+        AllowMethods:
+        - POST
+        - OPTIONS
+        AllowHeaders:
+        - '*'
+  ChatFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ChatFunction
+      Runtime: python3.12
+      Handler: handler.lambda_handler
+      Timeout: 15
+      Environment:
+        Variables:
+          MODEL_ID:
+            Ref: ModelId
+      Policies:
+      - Statement:
+        - Effect: Allow
+          Action:
+          - bedrock:Converse
+          - bedrock:InvokeModel
+          Resource: '*'
+      Events:
+        Chat:
+          Type: HttpApi
+          Properties:
+            ApiId:
+              Ref: Api
+            Path: /chat
+            Method: POST
+    Metadata:
+      SamResourceId: ChatFunction
+  WebBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      WebsiteConfiguration:
+        IndexDocument: index.html
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false
+        BlockPublicPolicy: false
+        IgnorePublicAcls: false
+        RestrictPublicBuckets: false
+  WebBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket:
+        Ref: WebBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+        - Sid: PublicReadGetObject
+          Effect: Allow
+          Principal: '*'
+          Action: s3:GetObject
+          Resource:
+            Fn::Sub: ${WebBucket.Arn}/*
+Outputs:
+  ApiUrl:
+    Value:
+      Fn::GetAtt:
+      - Api
+      - ApiEndpoint
+  WebBucketName:
+    Value:
+      Ref: WebBucket
+  WebsiteURL:
+    Value:
+      Fn::GetAtt:
+      - WebBucket
+      - WebsiteURL
