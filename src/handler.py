@@ -1,7 +1,7 @@
 import json, os, boto3
 
-client = boto3.client("bedrock-runtime", region_name=os.getenv("AWS_REGION", "us-east-1"))
-MODEL_ID = os.getenv("MODEL_ID", "anthropic.claude-3-haiku-20240307-v1:0")
+client = boto3.client("bedrock-runtime", region_name="us-east-1")
+MODEL_ID = "anthropic.claude-3-haiku-20240307-v1:0"
 
 def lambda_handler(event, context):
     try:
