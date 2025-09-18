@@ -21,7 +21,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       CodeUri: src/
-      Runtime: python3.12
+      Runtime: python3.13
       Handler: handler.lambda_handler
       Timeout: 15
       Environment:
